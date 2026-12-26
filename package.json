@@ -1,0 +1,1 @@
+{"name":"hookorder-lab","version":"0.1.0","private":true,"type":"module","description":"An offline webhook ordering and retry resilience simulator","engines":{"node":">=20"},"scripts":{"demo":"node cli.mjs scenario.json --retries 1","test":"node --test","build":"node build.mjs"}}

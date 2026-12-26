@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"><meta name="description" content="Simulate webhook duplicates, stale snapshots and retries locally."><title>HookOrder Lab — Webhook resilience simulator</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1520;--card:#182333;--panel:#121d2b;--line:#31435a;--fg:#e9f1fb;--muted:#a9bacb;--accent:#65e8c1;--amber:#ffd18a;--red:#ff9d9a;--blue:#88b9f1;--shadow:0 10px 24px #060e1833}*{box-sizing:border-box}body{margin:0;color:var(--fg);background:radial-gradient(ellipse at 92% 3%,#15384c 0,transparent 30%),var(--bg);font:15px/1.53 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1220px;margin:auto;padding:28px 24px 60px}h1,h2,h3,p{margin:0}h1{font-size:clamp(35px,5vw,58px);letter-spacing:-.055em;line-height:1.04;font-weight:840;max-width:850px}h2{font-size:21px;letter-spacing:-.025em}h3{font-size:17px}p{color:var(--muted)}header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 20px;border-bottom:1px solid var(--line);margin:0 0 30px}.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:20px;letter-spacing:-.03em}.logo{background:#65e8c1;color:#071e17;padding:4px 8px;border-radius:8px;font-size:18px;font-family:monospace}.pill{font-size:10px;font-weight:800;letter-spacing:.13em;color:var(--accent);border:1px solid #65e8c188;padding:6px 9px;border-radius:50px;text-align:center}.hero{padding:10px 0 30px}.kicker{color:var(--accent);font-weight:850;font-size:12px;letter-spacing:.13em;text-transform:uppercase;margin-bottom:12px}.hero p{margin:16px 0 0;max-width:830px;font-size:17px}.layout{display:grid;grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px;margin-bottom:18px;min-width:0}.section-title{display:flex;align-items:center;gap:9px;margin-bottom:8px}.number{font:800 12px monospace;letter-spacing:.05em;color:var(--accent)}label{display:block;color:var(--fg);font-size:12px;font-weight:700;margin-bottom:5px}input,select,textarea,button{font:inherit;color:var(--fg)}select,input[type="number"],textarea,input[type="file"]{width:100%;border:1px solid var(--line);background:#0d1826;border-radius:9px;padding:10px;outline:none}select:focus,input:focus,textarea:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input[type="file"]{padding:6px;font-size:12px}textarea{font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;resize:vertical;min-height:180px;max-height:500px;tab-size:2}button{border:1px solid var(--line);background:#25364a;border-radius:9px;padding:9px 13px;font-weight:720;cursor:pointer}button:hover{background:#31455b}button.primary{color:#09221b;background:var(--accent);border-color:var(--accent)}button.primary:hover{background:#9df4da}button:disabled{opacity:.5;cursor:default}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:16px 0}.control.full{grid-column:1/-1}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.feedback{min-height:23px;margin-top:11px;color:var(--accent);font-size:13px;font-weight:650}.feedback.error{color:var(--red)}.explain{margin:12px 0;font-size:13px;min-height:42px}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}.card{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);min-width:0}.card.best{border-color:#65e8c188}.card .badge{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:760}.card h3{margin:4px 0 2px;font-size:16px}.metric{font-size:31px;line-height:1.15;font-weight:820;margin:11px 0 0;letter-spacing:-.05em}.metric.bad{color:var(--red)}.metric.good{color:var(--accent)}.caption{font-size:11px;color:var(--muted)}.mini{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px;font-size:11px;border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.mini strong{font-size:13px}.comparison-title{margin:12px 0 5px}.bar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 0 12px;border-bottom:1px solid var(--line)}.bar-track{height:7px;border-radius:8px;background:#243449;overflow:hidden}.bar-fill{height:100%;background:var(--amber);border-radius:8px}.bar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:5px}.notice{font-size:12px;color:var(--muted);padding:10px;background:#0d1826;border:1px solid #263d51;border-radius:9px;margin-top:12px}.timeline-header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}.timeline-header .control{min-width:180px;max-width:270px;flex-shrink:0}.tablewrap{overflow:auto;max-height:420px;max-width:100%;border:1px solid var(--line);border-radius:9px}table{border-collapse:collapse;min-width:640px;width:100%;font-size:13px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #2b3b4e;vertical-align:middle;overflow-wrap:anywhere}thead th{position:sticky;top:0;background:#243448;z-index:1;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#d4e4f4}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#1b2939}.status{white-space:nowrap;font-size:11px;font-weight:760;padding:3px 6px;border-radius:5px;display:inline-block;background:#283b4f}.status.good{color:var(--accent);background:#163b35}.status.warn{color:var(--amber);background:#443925}.status.bad{color:var(--red);background:#482b35}.legend{display:flex;flex-wrap:wrap;gap:12px;margin:9px 0;color:var(--muted);font-size:12px}.flexstats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.chip{padding:5px 8px;background:#25364a;border-radius:6px;font-size:12px}.chip b{color:var(--fg)}.foot{font-size:12px;color:var(--muted);margin:16px 0}details{margin-top:14px}summary{cursor:pointer;color:var(--blue);font-weight:750;margin-bottom:7px}[hidden]{display:none!important}.state-table{min-width:540px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}main{padding:20px 14px 35px}.panel{padding:15px}.hero{padding:5px 0 23px}.hero p{font-size:15px}}
+@media(max-width:420px){header{margin-bottom:23px}.pill{font-size:8px}.cards{grid-template-columns:1fr}.card .metric{display:inline-block;margin:5px 7px 0 0}.card .caption{display:inline-block}.timeline-header{align-items:flex-start;flex-direction:column}.timeline-header .control{width:100%;max-width:none}.controls{gap:9px}.bar-grid{gap:7px}.brand{font-size:18px}.hero h1{font-size:38px}}
+</style></head>
+<body><main>
+<header><div class="brand"><span class="logo">↻</span>HookOrder Lab</div><span class="pill">LOCAL SIMULATION · NO REQUESTS</span></header>
+<section class="hero"><div class="kicker">Webhook delivery fault lab · v0.1.0</div><h1>One event. Many deliveries.<br>Which state wins?</h1><p>Replay duplicates, out-of-order snapshots and ambiguous failures in a deterministic sandbox. Compare three receiver strategies before a real integration ever sees traffic.</p></section>
+<div class="layout">
+<section class="panel"><div class="section-title"><span class="number">01</span><h2>Build the incident</h2></div><p>Choose a synthetic scenario or edit a bounded JSON fixture. No URLs, signatures or actual webhook payloads.</p>
+<div class="controls"><div class="control full"><label for="preset">Scenario</label><select id="preset"><option value="mixed">Mixed delivery incident</option><option value="stale">Out-of-order snapshot</option><option value="ack">Commit succeeded, ACK lost</option><option value="missing">Failure and missing delivery</option></select><p class="explain" id="description"></p></div>
+<div class="control"><label for="retries">Auto retries / chain (0–4)</label><input id="retries" type="number" min="0" max="4" step="1" value="1"></div>
+<div class="control"><label for="delay">Retry delay (time units)</label><input id="delay" type="number" min="1" max="100000" step="1" value="5"></div>
+<div class="control full"><label for="retry-result">Synthetic retry outcome</label><select id="retry-result"><option value="ack">Commit and acknowledge</option><option value="fail_before">Failure before commit</option><option value="commit_lost_ack">Commit, acknowledgement lost</option></select></div>
+<div class="control full"><label for="import">Import a scenario (.json, ≤256 KiB)</label><input id="import" type="file" accept=".json,application/json"></div></div>
+<label for="source">Scenario editor</label><textarea id="source" spellcheck="false" aria-describedby="hint"></textarea><p id="hint" class="foot">Each event has a stable ID, entity, strictly unique revision per entity, and snapshot value. Delivery rows reference event IDs and specify time and fault result.</p><div class="buttons"><button class="primary" id="run">Run comparison</button><button id="export" disabled>Export report</button><button id="reset">Reset</button><button id="clear">Clear</button></div><p id="feedback" class="feedback" role="status" aria-live="polite"></p></section>
+<section class="panel" id="comparison"><div class="section-title"><span class="number">02</span><h2>Compare receiver strategies</h2></div><p>Entities with the wrong final revision, duplicate effects and unresolved events are independent risks. Zero in this model is not a production safety guarantee.</p>
+<div id="cards" class="cards"></div><div id="charts"></div><div class="notice" id="insight">Run a scenario to compare outcomes.</div><div class="notice"><b>What this models:</b> a single-threaded snapshot handler. Atomic ID dedupe and revision ordering are assumptions, not implemented production controls. Explicit revisions are not timestamps.</div></section>
+</div>
+<section class="panel"><div class="timeline-header"><div><div class="section-title"><span class="number">03</span><h2>Walk the delivery timeline</h2></div><p>Trace every attempt, retry and receiver decision.</p></div><div class="control"><label for="mode">Receiver strategy</label><select id="mode"><option value="unguarded">Unguarded</option><option value="dedupe">ID deduplication</option><option value="revision" selected>ID + revision guard</option></select></div></div><div class="flexstats" id="stats"></div><div class="tablewrap" tabindex="0" aria-label="Delivery timeline, scroll horizontally if necessary"><table><thead><tr><th>At</th><th>Chain / retry</th><th>Event</th><th>Entity / revision</th><th>Decision</th><th>ACK</th><th>State rev.</th></tr></thead><tbody id="timeline"></tbody></table></div><div class="legend"><span>● Committed / skipped = ACK</span><span>● Lost ACK = committed yet a retry may be scheduled</span></div></section>
+<section class="panel"><div class="section-title"><span class="number">04</span><h2>Final state vs truth</h2></div><p>The expected state is the highest revision per entity across all intended events, even those never delivered.</p><div class="tablewrap" tabindex="0" aria-label="Final state comparison"><table class="state-table"><thead><tr><th>Entity</th><th>Expected</th><th>Observed</th><th>Match</th></tr></thead><tbody id="states"></tbody></table></div><p id="unresolved" class="foot"></p></section>
+<footer><p>HookOrder Lab is a synthetic educational and QA tool, not a webhook proxy, signature verifier, production handler, or guarantee of exactly-once delivery. Never paste secrets or real customer payloads; local reports contain their modeled identifiers and state values.</p><details><summary>Scenario and retry semantics</summary><p>At times are sorted ascending with input order as a tie-breaker; newly enqueued retries follow already-enqueued attempts at the same time. The three delivery results are ack, fail_before and commit_lost_ack. Guarded duplicates and stale snapshots short-circuit and are acknowledged before the modeled handler; this assumes the guard and state are durably accessible. All retries are fixed-delay per original chain, independent of other chains, not an actual provider policy. Events skipped as stale are resolved; an event never delivered or successfully resolved remains unresolved. There is no network, clock sleep, concurrency, storage or real side effect.</p></details></footer>
+</main><script>
+// HookOrder Lab 0.1.0 — deterministic, network-free teaching model.
+const MAX_INPUT = 256 * 1024;
+const MAX_EVENTS = 200;
+const MAX_DELIVERIES = 500;
+const RESULTS = ['ack', 'fail_before', 'commit_lost_ack'];
+const MODES = ['unguarded', 'dedupe', 'revision'];
+const idOK = x => typeof x === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(x);
+const safeInt = (x, min, max) => Number.isSafeInteger(x) && x >= min && x <= max;
+const valueOK = x => typeof x === 'string' && x.length <= 120 && !/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(x);
+const fail = msg => { throw new Error(msg); };
+const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const exact = (obj, keys, label) => {
+  if (!isObj(obj) || Object.keys(obj).length !== keys.length || keys.some(k => !Object.hasOwn(obj,k))) fail(label + ': expected exactly ' + keys.join(', '));
+};
+
+function validateScenario(input) {
+  exact(input, ['events','deliveries'], 'Scenario');
+  if (!Array.isArray(input.events) || input.events.length < 1 || input.events.length > MAX_EVENTS) fail('events must contain 1–200 entries');
+  if (!Array.isArray(input.deliveries) || input.deliveries.length > MAX_DELIVERIES) fail('deliveries must contain 0–500 entries');
+  const ids = new Set(), revisions = new Set();
+  const events = input.events.map((e, i) => {
+    const label='events['+i+']';
+    exact(e, ['id','entity','revision','value'], label);
+    if (!idOK(e.id) || !idOK(e.entity)) fail(label+': invalid id or entity (ASCII letters/digits . _ : -, 1–64 chars)');
+    if (!safeInt(e.revision,1,1e9) || !valueOK(e.value)) fail(label+': invalid revision or value');
+    if (ids.has(e.id)) fail(label+': duplicate event id');
+    const k=JSON.stringify([e.entity,e.revision]);
+    if (revisions.has(k)) fail(label+': duplicate revision for entity; ambiguous snapshot ordering');
+    ids.add(e.id); revisions.add(k);
+    return {id:e.id,entity:e.entity,revision:e.revision,value:e.value};
+  });
+  const deliveries = input.deliveries.map((d,i)=>{
+    const label='deliveries['+i+']';
+    exact(d,['eventId','at','result'],label);
+    if (!ids.has(d.eventId)) fail(label+': unknown eventId');
+    if (!safeInt(d.at,0,1e9)) fail(label+': at must be a nonnegative integer ≤ 1000000000');
+    if (!RESULTS.includes(d.result)) fail(label+': invalid result');
+    return {eventId:d.eventId,at:d.at,result:d.result};
+  });
+  return {events,deliveries};
+}
+
+function parseScenario(text) {
+  if (typeof text!=='string' || new TextEncoder().encode(text).length > MAX_INPUT) fail('Scenario exceeds 256 KiB');
+  let value;
+  try { value=JSON.parse(text); } catch { fail('Invalid JSON'); }
+  return validateScenario(value);
+}
+function normalizeSettings(settings={}) {
+  if(!isObj(settings))fail('Settings must be an object');
+  const allowed=['maxRetries','retryDelay','retryResult'];
+  if(Object.keys(settings).some(k=>!allowed.includes(k)))fail('Unknown retry setting');
+  const {maxRetries=0,retryDelay=5,retryResult='ack'}=settings;
+  if (!safeInt(maxRetries,0,4)) fail('maxRetries must be an integer between 0 and 4');
+  if (!safeInt(retryDelay,1,100000)) fail('retryDelay must be an integer between 1 and 100000');
+  if (!RESULTS.includes(retryResult)) fail('Invalid retry result');
+  return {maxRetries,retryDelay,retryResult};
+}
+const sortDelivery=(a,b)=>a.at-b.at || a.order-b.order;
+const entityOrder=(a,b)=>a.entity<b.entity?-1:a.entity>b.entity?1:0;
+
+function simulate(input, mode='unguarded', settings={}) {
+  if(!MODES.includes(mode))fail('Unknown receiver strategy');
+  const scenario=validateScenario(input), opts=normalizeSettings(settings);
+  const eventMap=new Map(scenario.events.map(e=>[e.id,e]));
+  const expected=new Map();
+  for (const e of scenario.events) {
+    if(!expected.has(e.entity)||expected.get(e.entity).revision<e.revision)expected.set(e.entity,e);
+  }
+  const queue=scenario.deliveries.map((d,i)=>({...d,order:i,chain:i,retry:0}));
+  let order=queue.length;
+  const seen=new Set(), resolved=new Set(), state=new Map(), effects=new Map(), timeline=[];
+  let acked=0, failed=0, lostAck=0, duplicateSkipped=0, staleSkipped=0, staleWrites=0, retryCount=0, retriesExhausted=0;
+  while(queue.length) {
+    queue.sort(sortDelivery);
+    const d=queue.shift(), e=eventMap.get(d.eventId);
+    let status, ack=false;
+    const before=state.get(e.entity);
+    if(d.retry)retryCount++;
+    // Duplicate and stale guards are evaluated before the simulated business handler.
+    // Atomic deduplication + state change is modeled; concurrency is deliberately excluded.
+    if(mode!=='unguarded' && seen.has(e.id)) {
+      status='duplicate_skipped'; duplicateSkipped++; ack=true;
+    } else if(mode==='revision' && before && e.revision < before.revision) {
+      status='stale_skipped'; staleSkipped++; seen.add(e.id); resolved.add(e.id); ack=true;
+    } else if(d.result==='fail_before') {
+      status='failed_before_commit'; failed++;
+    } else {
+      if(before && e.revision < before.revision)staleWrites++;
+      state.set(e.entity,e);
+      effects.set(e.id,(effects.get(e.id)||0)+1);
+      seen.add(e.id); resolved.add(e.id);
+      if(d.result==='ack'){status='committed';ack=true;}
+      else {status='committed_ack_lost';lostAck++;}
+    }
+    if(ack)acked++;
+    if(!ack && d.retry < opts.maxRetries) {
+      // Fixed-delay, synthetic retry per original delivery chain, not a provider schedule.
+      queue.push({eventId:e.id,at:d.at+opts.retryDelay,result:opts.retryResult,order:order++,chain:d.chain,retry:d.retry+1});
+    } else if(!ack) retriesExhausted++;
+    const after=state.get(e.entity);
+    timeline.push({at:d.at,chain:d.chain+1,retry:d.retry,eventId:e.id,entity:e.entity,revision:e.revision,requestedResult:d.result,status,ack,stateRevision:after?.revision??null});
+  }
+  const entities=[...expected.values()].sort(entityOrder).map(e=>{
+    const a=state.get(e.entity);
+    return {entity:e.entity,expectedRevision:e.revision,expectedValue:e.value,actualRevision:a?.revision??null,actualValue:a?.value??null,match:a?.revision===e.revision};
+  });
+  const duplicateEffects=[...effects.values()].reduce((sum,x)=>sum+Math.max(0,x-1),0);
+  return {
+    mode,settings:opts,summary:{
+      attempts:timeline.length,autoRetries:retryCount,acked,unacked:timeline.length-acked,failedBeforeCommit:failed,lostAck,duplicateSkipped,staleSkipped,
+      staleWrites,duplicateEffects,entitiesDiverged:entities.filter(e=>!e.match).length,
+      unresolvedEvents:scenario.events.filter(e=>!resolved.has(e.id)).length,
+      unresolvedEventsIds:scenario.events.filter(e=>!resolved.has(e.id)).map(e=>e.id),
+      unackedChains:retriesExhausted,
+    },entities,timeline
+  };
+}
+function compareStrategies(scenario,settings={}) {
+  return MODES.map(mode=>simulate(scenario,mode,settings));
+}
+
+const SCENARIOS = {
+  mixed: {
+    title:'Mixed delivery incident',
+    description:'Newer snapshots arrive first, older snapshots arrive late, a commit loses its ACK, an event fails before commit, and one entity updates normally.',
+    events:[
+      {id:'evt-101',entity:'subscription-A',revision:1,value:'active'},
+      {id:'evt-102',entity:'subscription-A',revision:2,value:'canceled'},
+      {id:'evt-201',entity:'order-B',revision:1,value:'paid'},
+      {id:'evt-301',entity:'profile-C',revision:1,value:'pending'},
+      {id:'evt-302',entity:'profile-C',revision:2,value:'confirmed'},
+      {id:'evt-401',entity:'shipment-D',revision:1,value:'dispatched'},
+    ],
+    deliveries:[
+      {eventId:'evt-102',at:1,result:'ack'},
+      {eventId:'evt-101',at:2,result:'ack'},
+      {eventId:'evt-201',at:3,result:'commit_lost_ack'},
+      {eventId:'evt-301',at:4,result:'fail_before'},
+      {eventId:'evt-302',at:5,result:'ack'},
+      {eventId:'evt-401',at:6,result:'ack'},
+      {eventId:'evt-201',at:12,result:'ack'},
+    ]
+  },
+  stale: {
+    title:'Out-of-order snapshot',
+    description:'A cancellation arrives before an older activation. Distinct event IDs mean ordinary deduplication is insufficient.',
+    events:[{id:'old',entity:'subscription-X',revision:1,value:'active'},{id:'new',entity:'subscription-X',revision:2,value:'canceled'}],
+    deliveries:[{eventId:'new',at:1,result:'ack'},{eventId:'old',at:2,result:'ack'}]
+  },
+  ack: {
+    title:'Commit succeeded, ACK lost',
+    description:'The state change was committed, but the sender did not receive confirmation. A repeat can re-run the business effect.',
+    events:[{id:'p1',entity:'invoice-X',revision:1,value:'paid'}],
+    deliveries:[{eventId:'p1',at:1,result:'commit_lost_ack'},{eventId:'p1',at:4,result:'ack'}]
+  },
+  missing: {
+    title:'Failure and missing delivery',
+    description:'One event fails before commit, another is never dispatched. A recovery retry can resolve the first but not the unknown delivery.',
+    events:[{id:'e1',entity:'order-X',revision:1,value:'paid'},{id:'e2',entity:'shipment-Y',revision:1,value:'sent'}],
+    deliveries:[{eventId:'e1',at:1,result:'fail_before'}]
+  },
+};
+const scenarioFor = key => {
+  const x=SCENARIOS[key];
+  if(!Object.hasOwn(SCENARIOS,key))fail('Unknown scenario');
+  return validateScenario({events:x.events,deliveries:x.deliveries});
+};
+
+const $=id=>document.getElementById(id);
+const labels={unguarded:'Unguarded',dedupe:'ID dedupe',revision:'ID + revision'};
+const statusLabels={committed:'Committed',duplicate_skipped:'Duplicate skipped',stale_skipped:'Stale skipped',failed_before_commit:'Failed before commit',committed_ack_lost:'Committed · ACK lost'};
+let last=null; let importedSequence=0;
+function element(tag,text,cls){const t=document.createElement(tag);if(text!==undefined)t.textContent=String(text);if(cls)t.className=cls;return t;}
+function append(parent,tag,text,cls){const el=element(tag,text,cls);parent.append(el);return el;}
+function feedback(message,error=false){$('feedback').textContent=message;$('feedback').classList.toggle('error',error);}
+function load(key){$('source').value=JSON.stringify(scenarioFor(key),null,2);$('description').textContent=SCENARIOS[key].description;$('import').value='';}
+function config(){return {maxRetries:$('retries').valueAsNumber,retryDelay:$('delay').valueAsNumber,retryResult:$('retry-result').value};}
+function invalidate(message='Inputs changed. Run comparison to update results.'){
+  last=null;$('export').disabled=true;for(const id of ['cards','charts','stats','timeline','states','unresolved'])$(id).replaceChildren();
+  $('insight').textContent='Run a scenario to compare outcomes.';feedback(message);
+}
+function paint(){
+  $('cards').replaceChildren();$('charts').replaceChildren();
+  const results=last.results;
+  for(const r of results){const s=r.summary;const card=append($('cards'),'div',undefined,'card'+(r.mode==='revision'?' best':''));
+    append(card,'div',r.mode==='unguarded'?'No guard':r.mode==='dedupe'?'Atomic ID guard':'ID + revision','badge');append(card,'h3',labels[r.mode]);
+    append(card,'div',s.entitiesDiverged,'metric '+(s.entitiesDiverged?'bad':'good'));append(card,'span','Diverged entities','caption');
+    const mini=append(card,'div',undefined,'mini');append(mini,'span','Repeat effects');append(mini,'strong',s.duplicateEffects);
+    const mini2=append(card,'div',undefined,'mini');append(mini2,'span','Unresolved events');append(mini2,'strong',s.unresolvedEvents);
+    const mini3=append(card,'div',undefined,'mini');append(mini3,'span','Unacked chains');append(mini3,'strong',s.unackedChains);
+  }
+  for(const [metric,title] of [['entitiesDiverged','Final state mismatch'],['duplicateEffects','Repeated business effects'],['unresolvedEvents','Unresolved intended events'],['unackedChains','Chains ending without ACK']]){
+    append($('charts'),'h3',title,'comparison-title');const grid=append($('charts'),'div',undefined,'bar-grid');const max=Math.max(1,...results.map(r=>r.summary[metric]));
+    for(const r of results){const cell=append(grid,'div');const caption=append(cell,'div',undefined,'bar-label');append(caption,'span',labels[r.mode]);append(caption,'b',r.summary[metric]);const track=append(cell,'div',undefined,'bar-track');const fill=append(track,'div',undefined,'bar-fill');fill.style.width=(100*r.summary[metric]/max)+'%';}
+  }
+  const u=results[0].summary,g=results[2].summary;const diff=u.entitiesDiverged-g.entitiesDiverged;const repeat=u.duplicateEffects-g.duplicateEffects;
+  $('insight').textContent='Revision-guard strategy vs unguarded: '+(diff>=0?diff+' fewer':-diff+' more')+' entity mismatch(es), '+(repeat>=0?repeat+' fewer':-repeat+' more')+' repeated effect(s). '+g.unresolvedEvents+' intended event(s) remain unresolved. '+g.unackedChains+' chain(s) finish without ACK.';
+  paintTimeline();
+}
+function row(parent,values){
+  const tr=append(parent,'tr');for(const v of values){const td=append(tr,'td');if(v instanceof Node)td.append(v);else td.textContent=String(v);}return tr;
+}
+function paintTimeline(){
+  if(!last)return;
+  const r=last.results.find(x=>x.mode===$('mode').value);const s=r.summary;
+  for(const id of ['timeline','states','stats'])$(id).replaceChildren();
+  for(const [k,v] of [['Attempts',s.attempts],['Auto retries',s.autoRetries],['ACKed',s.acked],['Stale skipped',s.staleSkipped],['Duplicates skipped',s.duplicateSkipped],['Stale writes',s.staleWrites]]){
+    const c=append($('stats'),'span',undefined,'chip');c.append(document.createTextNode(k+' '));append(c,'b',v);
+  }
+  for(const t of r.timeline){const kind=t.status==='committed'||t.status==='duplicate_skipped'?'good':t.status==='stale_skipped'||t.status==='committed_ack_lost'?'warn':'bad';
+    row($('timeline'),[t.at,t.chain+' / '+t.retry,t.eventId,t.entity+' / '+t.revision,element('span',statusLabels[t.status],'status '+kind),t.ack?'Yes':'No',t.stateRevision??'—']);
+  }
+  if(!r.timeline.length){row($('timeline'),['—','—','—','—','No attempts','—','—']);}
+  for(const e of r.entities){row($('states'),[e.entity,e.expectedValue+' · r'+e.expectedRevision,e.actualRevision===null?'Not delivered':e.actualValue+' · r'+e.actualRevision,element('span',e.match?'Match':'Mismatch','status '+(e.match?'good':'bad'))]);}
+  $('unresolved').textContent=s.unresolvedEventsIds.length?'Unresolved event IDs: '+s.unresolvedEventsIds.join(', '):'All intended events were committed or resolved by a stale-snapshot guard.';
+}
+function run(){try{const scenario=parseScenario($('source').value);last={version:'0.1.0',scenario,results:compareStrategies(scenario,config())};paint();$('export').disabled=false;feedback('Comparison complete · '+scenario.events.length+' events · '+scenario.deliveries.length+' explicit deliveries.');}catch(e){invalidate();feedback(e.message,true);}}
+$('preset').addEventListener('change',()=>{importedSequence++;load($('preset').value);run();});
+$('run').addEventListener('click',run);
+$('mode').addEventListener('change',paintTimeline);
+$('source').addEventListener('input',()=>{importedSequence++;invalidate();});
+for(const id of ['retries','delay','retry-result'])$(id).addEventListener('input',()=>invalidate());
+$('reset').addEventListener('click',()=>{importedSequence++;$('preset').value='mixed';$('retries').value=1;$('delay').value=5;$('retry-result').value='ack';$('mode').value='revision';load('mixed');run();});
+$('clear').addEventListener('click',()=>{importedSequence++;$('source').value='';$('description').textContent='Editor cleared. Select a preset or import a scenario.';$('import').value='';invalidate('Cleared local editor and results.');});
+$('import').addEventListener('change',async()=>{
+  const seq=++importedSequence;const file=$('import').files[0];if(!file)return;
+  invalidate('Reading local file…');
+  try{if(file.size>MAX_INPUT)throw new Error('Scenario exceeds 256 KiB');const data=await file.arrayBuffer();if(seq!==importedSequence)return;if(data.byteLength>MAX_INPUT)throw new Error('Scenario exceeds 256 KiB');
+    const scenario=parseScenario(new TextDecoder('utf-8',{fatal:true}).decode(data));$('source').value=JSON.stringify(scenario,null,2);$('description').textContent='Custom local scenario. No data leaves this browser.';run();
+  }catch(e){if(seq===importedSequence)feedback(e.message,true);}
+});
+$('export').addEventListener('click',()=>{if(!last)return;const url=URL.createObjectURL(new Blob([JSON.stringify(last,null,2)],{type:'application/json'}));const a=element('a');a.href=url;a.download='hookorder-report.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);});
+load('mixed');run();
+</script></body></html>

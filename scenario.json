@@ -1,0 +1,77 @@
+{
+  "events": [
+    {
+      "id": "evt-101",
+      "entity": "subscription-A",
+      "revision": 1,
+      "value": "active"
+    },
+    {
+      "id": "evt-102",
+      "entity": "subscription-A",
+      "revision": 2,
+      "value": "canceled"
+    },
+    {
+      "id": "evt-201",
+      "entity": "order-B",
+      "revision": 1,
+      "value": "paid"
+    },
+    {
+      "id": "evt-301",
+      "entity": "profile-C",
+      "revision": 1,
+      "value": "pending"
+    },
+    {
+      "id": "evt-302",
+      "entity": "profile-C",
+      "revision": 2,
+      "value": "confirmed"
+    },
+    {
+      "id": "evt-401",
+      "entity": "shipment-D",
+      "revision": 1,
+      "value": "dispatched"
+    }
+  ],
+  "deliveries": [
+    {
+      "eventId": "evt-102",
+      "at": 1,
+      "result": "ack"
+    },
+    {
+      "eventId": "evt-101",
+      "at": 2,
+      "result": "ack"
+    },
+    {
+      "eventId": "evt-201",
+      "at": 3,
+      "result": "commit_lost_ack"
+    },
+    {
+      "eventId": "evt-301",
+      "at": 4,
+      "result": "fail_before"
+    },
+    {
+      "eventId": "evt-302",
+      "at": 5,
+      "result": "ack"
+    },
+    {
+      "eventId": "evt-401",
+      "at": 6,
+      "result": "ack"
+    },
+    {
+      "eventId": "evt-201",
+      "at": 12,
+      "result": "ack"
+    }
+  ]
+}
